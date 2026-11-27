@@ -26,3 +26,9 @@ Run tests with `pytest -q`.
 - Screening a temperature rate-of-rise during a simulated smouldering event
 - Comparing smoke, carbon-monoxide, and flame sensor readings
 - Detecting missing or faulty sensor readings in a test dataset
+
+---
+
+## Repository navigation
+
+[Alphabetical file index](FILE_INDEX.md)
