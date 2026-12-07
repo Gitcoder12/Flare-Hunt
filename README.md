@@ -1,5 +1,18 @@
 # Flare-Hunt
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [Run](#run) | Chapter |
+| 02 · [Evaluation priorities](#evaluation-priorities) | Chapter |
+| 03 · [Examples Used](#examples-used) | Chapter |
+<!-- BOOK-NAV-END -->
+
+---
+
+
 **Experimental fire-flare sensor screening.** This project starts with local CSV time-series from temperature, smoke, carbon-monoxide and flame sensors. It calculates per-sensor temperature rate-of-rise and applies a transparent rule-based screen.
 
 ## Run
@@ -27,8 +40,3 @@ Run tests with `pytest -q`.
 - Comparing smoke, carbon-monoxide, and flame sensor readings
 - Detecting missing or faulty sensor readings in a test dataset
 
----
-
-## Repository navigation
-
-[Alphabetical file index](FILE_INDEX.md)
