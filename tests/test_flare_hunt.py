@@ -69,6 +69,52 @@ def test_duplicate_timestamp_for_one_sensor_is_rejected():
         analyze_readings([reading("A", 0), reading("A", 0, temp=30)])
 
 
+
+def test_mixed_timezone_offsets_are_normalized_to_utc():
+    first = reading("A", 0, temp=30)
+    second = reading("A", 1, temp=39)
+    second = Reading(
+        sensor_id=second.sensor_id,
+        timestamp=datetime.fromisoformat("2026-01-01T02:01:00+02:00"),
+        temperature_c=second.temperature_c,
+        smoke_index=second.smoke_index,
+        co_ppm=second.co_ppm,
+        flame_signal=second.flame_signal,
+    )
+
+    results = analyze_readings([first, second])
+
+    assert results[0].timestamp == "2026-01-01T00:00:00+00:00"
+    assert results[1].timestamp == "2026-01-01T00:01:00+00:00"
+    assert results[1].rate_of_rise_c_per_min == 9.0
+
+
+def test_timezone_naive_readings_are_rejected_consistently():
+    naive = Reading(
+        sensor_id="A",
+        timestamp=datetime(2026, 1, 1, 0, 0),
+        temperature_c=25.0,
+        smoke_index=0.0,
+        co_ppm=0.0,
+        flame_signal=False,
+    )
+
+    with pytest.raises(ValueError, match="timezone offset"):
+        analyze_readings([naive])
+
+
+def test_csv_timezone_naive_timestamp_is_rejected_with_clear_error(tmp_path):
+    csv_file = tmp_path / "naive.csv"
+    csv_file.write_text(
+        "sensor_id,timestamp,temperature_c,smoke_index,co_ppm,flame_signal\n"
+        "A,2026-01-01T00:00:00,30,0.1,2,0\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="timezone offset"):
+        analyze_csv(csv_file)
+
+
 def test_sensor_values_are_range_checked():
     with pytest.raises(ValueError, match="smoke_index"):
         score_reading(reading(smoke=1.5), None)
