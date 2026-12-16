@@ -13,8 +13,8 @@ import json
 import math
 import sys
 from collections import defaultdict
-from dataclasses import asdict, dataclass
-from datetime import datetime
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +60,15 @@ def _finite_number(value: str, field: str) -> float:
     return number
 
 
+def _normalize_timestamp(timestamp: datetime) -> datetime:
+    """Require an explicit timezone and normalize timestamps to UTC."""
+    if not isinstance(timestamp, datetime):
+        raise ValueError("timestamp must be a datetime with timezone information")
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+        raise ValueError("timestamp must include a timezone offset")
+    return timestamp.astimezone(timezone.utc)
+
+
 def _parse_reading(row: dict[str, str], line_number: int) -> Reading:
     missing = REQUIRED_COLUMNS - row.keys()
     if missing:
@@ -68,9 +77,14 @@ def _parse_reading(row: dict[str, str], line_number: int) -> Reading:
     if not sensor_id:
         raise ValueError(f"CSV line {line_number}: sensor_id cannot be empty")
     try:
-        timestamp = datetime.fromisoformat(row["timestamp"].strip().replace("Z", "+00:00"))
+        raw_timestamp = row["timestamp"].strip()
+        if raw_timestamp.endswith(("Z", "z")):
+            raw_timestamp = raw_timestamp[:-1] + "+00:00"
+        timestamp = _normalize_timestamp(datetime.fromisoformat(raw_timestamp))
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"CSV line {line_number}: timestamp must be ISO-8601") from exc
+        raise ValueError(
+            f"CSV line {line_number}: timestamp must be ISO-8601 with a timezone offset"
+        ) from exc
 
     temperature = _finite_number(row["temperature_c"], "temperature_c")
     smoke = _finite_number(row["smoke_index"], "smoke_index")
@@ -169,7 +183,11 @@ def analyze_readings(readings: list[Reading]) -> list[FlareAssessment]:
     """Analyze each sensor independently and calculate its temperature rise."""
     by_sensor: dict[str, list[Reading]] = defaultdict(list)
     for reading in readings:
-        by_sensor[reading.sensor_id].append(reading)
+        normalized = replace(
+            reading,
+            timestamp=_normalize_timestamp(reading.timestamp),
+        )
+        by_sensor[normalized.sensor_id].append(normalized)
 
     output: list[FlareAssessment] = []
     for sensor_id in sorted(by_sensor):
